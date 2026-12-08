@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Quête Royale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : une colonne centrée sur un ciel de nuit, une carte sobre qui change à chaque étape ; le billet final se retourne */
+:root {
+  --night: #11141c;
+  --surface: #191d28;
+  --line: #2b3142;
+  --text: #ece6da;
+  --muted: #9a9fac;
+  --brass: #c8a45c;
+  --brass-soft: rgba(200,164,92,.14);
+  --wrong: #e07a6a;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% -10%, #1c2234, var(--night) 65%) fixed, var(--night);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 48px 64px;
+  overflow-x: hidden;
+}
+#stars, #fireworks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#stars { z-index: 0; }
+#fireworks { z-index: 5; }
+main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(28px, 6vw, 44px);
+  box-shadow: 0 30px 80px rgba(0,0,0,.45);
+  animation: rise .6s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--brass); margin: 0 0 14px; }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.08; letter-spacing: -.01em; }
+h1 { font-size: clamp(40px, 9vw, 56px); }
+h2 { font-size: clamp(26px, 5.6vw, 32px); }
+h1 em, h2 em { font-style: italic; color: var(--brass); }
+p { margin: 0; text-wrap: pretty; }
+.lede { color: var(--muted); margin-top: 16px; max-width: 42ch; }
+
+.btn {
+  font: 500 16px/1 var(--body);
+  color: var(--night); background: var(--brass);
+  border: 0; border-radius: 999px; padding: 14px 26px; cursor: pointer;
+  transition: transform .15s, filter .15s;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible, .choice:focus-visible, .seal:focus-visible, .flip:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+
+/* Étape 1 : la lettre */
+.letter-foot { display: grid; justify-items: center; gap: 14px; margin-top: 34px; padding-top: 30px; border-top: 1px solid var(--line); }
+.seal {
+  width: 128px; height: 128px; flex: none; cursor: pointer; position: relative;
+  background: none; border: 0; padding: 0; border-radius: 50%;
+  filter: drop-shadow(0 8px 14px rgba(0,0,0,.55));
+  animation: breathe 2.6s ease-in-out infinite;
+}
+@keyframes breathe { 50% { transform: scale(1.04) rotate(-2deg); } }
+.seal .half { position: absolute; inset: 0; transition: transform .8s cubic-bezier(.3,1.3,.5,1), opacity .8s; }
+.seal .half svg { width: 100%; height: 100%; display: block; }
+.seal .left  { clip-path: polygon(0 0, 53% 0, 45% 28%, 57% 52%, 47% 74%, 52% 100%, 0 100%); }
+.seal .right { clip-path: polygon(53% 0, 100% 0, 100% 100%, 52% 100%, 47% 74%, 57% 52%, 45% 28%); }
+.seal.open { animation: none; }
+.seal.open .left  { transform: translate(-46px, 36px) rotate(-28deg); opacity: 0; }
+.seal.open .right { transform: translate(46px, 40px) rotate(24deg); opacity: 0; }
+.letter-foot span { color: var(--muted); font-size: 15px; }
+
+/* Étape 2 : les questions */
+.progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 26px; }
+.progress i { height: 3px; border-radius: 3px; background: var(--line); transition: background .4s; }
+.progress i.done { background: var(--brass); }
+.riddle-q { font-family: var(--display); font-size: clamp(21px, 4.6vw, 25px); line-height: 1.35; margin-top: 4px; }
+.choices { display: grid; gap: 10px; margin-top: 24px; }
+.choice {
+  font: 400 16px/1.4 var(--body); color: var(--text); text-align: left;
+  background: transparent; border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 16px; cursor: pointer; transition: border-color .2s, background .2s;
+}
+.choice:hover:not(:disabled) { border-color: var(--brass); background: var(--brass-soft); }
+.choice.wrong { border-color: var(--wrong); color: var(--wrong); animation: shake .35s; }
+.choice.right { border-color: var(--brass); background: var(--brass-soft); color: var(--brass); }
+.choice:disabled { cursor: default; }
+.choice:disabled:not(.right) { opacity: .45; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.feedback { min-height: 1.6em; margin-top: 18px; color: var(--wrong); font-size: 15px; }
+.feedback.good { color: var(--text); }
+.feedback.good b { color: var(--brass); font-weight: 600; }
+
+/* Étape 3 : le billet à retourner */
+.flip { perspective: 1400px; display: block; width: 100%; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; border-radius: 14px; }
+.flip-inner { display: grid; transition: transform .9s cubic-bezier(.3,.7,.2,1); transform-style: preserve-3d; }
+.flip.turned .flip-inner { transform: rotateY(180deg); }
+.face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 14px; }
+.face.back { transform: rotateY(180deg); }
+.face.front {
+  background: var(--surface); border: 1px solid var(--brass);
+  display: grid; place-items: center; text-align: center; padding: 48px 28px; gap: 10px;
+  background-image: repeating-linear-gradient(45deg, transparent 0 14px, rgba(200,164,92,.05) 14px 15px);
+}
+.face.front .big { font: italic 400 72px/1 var(--display); color: var(--brass); }
+.face.front small { color: var(--muted); font-size: 14px; }
+
+.ticket { background: var(--text); color: var(--night); display: grid; grid-template-columns: 1fr auto; overflow: hidden; }
+.ticket-main { padding: 26px 24px; display: grid; gap: 16px; min-width: 0; }
+.ticket h1 { font-size: clamp(36px, 9vw, 50px); color: var(--night); }
+.ticket .eyebrow { color: #8a6a2c; margin: 0; }
+.t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+.t-grid div { display: grid; gap: 2px; min-width: 0; }
+.t-grid span { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #6d6f78; }
+.t-grid strong { font-weight: 500; font-size: 15px; }
+.t-grid .wide { grid-column: 1 / -1; }
+.stub {
+  border-left: 2px dashed rgba(17,20,28,.25); padding: 20px 14px;
+  writing-mode: vertical-rl; display: grid; place-items: center;
+  font-size: 12px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #8a6a2c;
+}
+
+.after { margin-top: 28px; text-align: center; }
+.after[hidden] { display: none; }
+.countdown { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.countdown div { min-width: 82px; padding: 10px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.countdown b { display: block; font: 400 30px/1.1 var(--display); color: var(--brass); }
+.countdown small { font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+.after .actions { justify-content: center; }
+.accepted { margin-top: 18px; color: var(--muted); }
+.signature { font: italic 400 24px/1.2 var(--display); margin-top: 26px; color: var(--text); }
+.btn.restart { font-size: 14px; line-height: 1.4; color: var(--muted); max-width: 420px; padding: 12px 22px; text-wrap: balance; }
+.btn.restart:hover { color: var(--text); border-color: var(--brass); }
+
+@media (max-width: 420px) {
+  body { font-size: 16px; padding-block: 28px 44px; }
+  .t-grid { grid-template-columns: 1fr; }
+  .countdown div { min-width: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="fireworks" aria-hidden="true"></canvas>
+
+<main>
+  <!-- 1. La lettre -->
+  <section id="step-letter" class="card" aria-labelledby="l-title">
+    <p class="eyebrow">Une lettre pour toi</p>
+    <h1 id="l-title">Dorian, une quête <em>t’attend</em>.</h1>
+    <p class="lede">Quatre questions d’histoire, et au bout, un trésor. Tu peux te tromper autant que tu veux, je ne compte pas les points. Enfin, presque pas.</p>
+    <div class="letter-foot">
+      <button class="seal" id="seal" aria-label="Briser le sceau de cire">
+        <span class="half left"></span><span class="half right"></span>
+      </button>
+      <span>Brise le sceau pour commencer</span>
+    </div>
+  </section>
+
+  <!-- 2. Les questions -->
+  <section id="step-quest" class="card" hidden aria-live="polite">
+    <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="eyebrow" id="q-num">Question 1 sur 4</p>
+    <p class="riddle-q" id="q-text"></p>
+    <div class="choices" id="choices"></div>
+    <p class="feedback" id="feedback"></p>
+    <div class="actions" id="next-wrap" hidden>
+      <button class="btn" id="next">Question suivante</button>
+    </div>
+  </section>
+
+  <!-- 3. Le lien entre tout ça -->
+  <section id="step-link" class="card" hidden>
+    <p class="eyebrow">Quatre sur quatre</p>
+    <h2>Des chars romains, des Vikings, des faucons et des mousquetaires. <em>Où peut-on croiser tout ce petit monde le même jour ?</em></h2>
+    <p class="lede">Tu as peut-être une petite idée. Ton trésor a la réponse.</p>
+    <div class="actions"><button class="btn" id="to-ticket">Découvrir mon trésor</button></div>
+  </section>
+
+  <!-- 4. Le billet -->
+  <section id="step-ticket" hidden>
+    <button class="flip" id="flip" aria-label="Retourner le billet">
+      <div class="flip-inner">
+        <div class="face front">
+          <span class="big">?</span>
+          <strong>Ton trésor</strong>
+          <small>Touche pour le retourner</small>
+        </div>
+        <div class="face back ticket">
+          <div class="ticket-main">
+            <p class="eyebrow">Billet d’entrée · 2 personnes</p>
+            <h1>Le Puy du Fou</h1>
+            <div class="t-grid">
+              <div><span>Voyageurs</span><strong>Dorian &amp; Elisa</strong></div>
+              <div><span>Date</span><strong id="t-date">Mardi 8 juin 2027</strong></div>
+              <div class="wide"><span>Au programme</span><strong>La journée au parc, les grands spectacles, puis une nuit sur place</strong></div>
+            </div>
+          </div>
+          <div class="stub">Admis · 2</div>
+        </div>
+      </div>
+    </button>
+
+    <div class="after" id="after" hidden>
+      <div class="countdown" aria-label="Compte à rebours avant le départ">
+        <div><b id="cd-d">0</b><small>jours</small></div>
+        <div><b id="cd-h">0</b><small>heures</small></div>
+        <div><b id="cd-m">0</b><small>minutes</small></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="accept">J’accepte la quête</button>
+        <button class="btn ghost" id="again">Encore des feux d’artifice</button>
+      </div>
+      <p class="accepted" id="accepted" hidden>Quête acceptée. Prépare ton armure, et surtout de bonnes chaussures.</p>
+      <p class="signature">Elisa</p>
+      <div class="actions"><button class="btn ghost restart" id="restart">Recommencer depuis le début pour voir toutes les subtilités que j’ai brainstormées pendant des heures</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TRIP = new Date("2027-06-08T10:00:00");
+const $ = (id) => document.getElementById(id);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+$("t-date").textContent = (s => s.charAt(0).toUpperCase() + s.slice(1))(
+  TRIP.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+);
+
+const QUESTIONS = [
+  {
+    q: "Échauffement. Dans la Rome antique, comment appelait-on un char de course tiré par quatre chevaux ?",
+    ok: "<b>Un quadrige.</b> Quatre chevaux, zéro ceinture de sécurité, et un public qui venait surtout pour les accidents. La Formule 1, en somme.",
+    choices: [
+      { t: "Un quadrige", ok: true },
+      { t: "Un quadriceps", r: "Ça, c’est le muscle que tu as zappé à la salle cette semaine. Réessaie." },
+      { t: "Une Tesla avant la conduite autonome", r: "Presque : quatre chevaux, et quelqu’un devait quand même tenir les rênes. Mais non." },
+    ],
+  },
+  {
+    q: "En 845, des Vikings remontent la Seine en drakkar, avec la ferme intention de tout piller. Ils débarquent où ?",
+    ok: "<b>À Paris.</b> Le roi Charles le Chauve leur a payé 7 000 livres d’argent pour qu’ils s’en aillent. Le loyer parisien était déjà un sujet.",
+    choices: [
+      { t: "Au Touquet, pour le week-end", r: "Les Vikings ne prennent pas de week-end. Ils prennent tout le reste." },
+      { t: "À Paris", ok: true },
+      { t: "À Ikea, pour comprendre le plan de montage", r: "Ils ont essayé. Ils cherchent encore la vis numéro 4." },
+    ],
+  },
+  {
+    q: "Quel est l’animal le plus rapide du monde ?",
+    ok: "<b>Le faucon pèlerin.</b> Plus de 300 km/h en piqué, sans permis et sans jamais avoir été flashé.",
+    choices: [
+      { t: "Toi, le matin d’une sortie Pokémon", r: "Imbattable, c’est vrai. Mais le faucon, lui, ne s’arrête pas à chaque Pokéstop." },
+      { t: "Le faucon pèlerin", ok: true },
+      { t: "Timmy, quand on ouvre la porte d’entrée", r: "Une fusée, on est d’accord. Mais il finit toujours par revenir pour les croquettes." },
+    ],
+  },
+  {
+    q: "Dernière question, piège assumé. Combien y a-t-il de mousquetaires dans Les Trois Mousquetaires ?",
+    ok: "<b>Quatre.</b> Athos, Porthos, Aramis, et d’Artagnan, le héros que Dumas a oublié de compter dans le titre. Une injustice qui dure depuis 1844.",
+    choices: [
+      { t: "Trois, c’est écrit sur la couverture", r: "C’est exactement ce que Dumas voulait que tu penses." },
+      { t: "Quatre", ok: true },
+      { t: "Un seul, les autres sont des figurants", r: "Ne dis jamais ça devant Porthos." },
+    ],
+  },
+];
+
+/* sceau de cire : contour irrégulier, cire coulée, monogramme en relief */
+(function buildSeal() {
+  const pts = [], n = 44;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const r = 46 + Math.sin(a * 5) * 1.6 + Math.sin(a * 11 + 1) * 1.2 + (i % 3 === 0 ? 1.8 : 0);
+    pts.push([60 + Math.cos(a) * r, 60 + Math.sin(a) * r]);
+  }
+  let d = "M" + pts[0].join(",");
+  for (let i = 0; i < n; i++) {
+    const p = pts[(i + 1) % n], q = pts[(i + 2) % n];
+    d += " Q" + p.join(",") + " " + ((p[0] + q[0]) / 2).toFixed(1) + "," + ((p[1] + q[1]) / 2).toFixed(1);
+  }
+  d += "Z";
+  const dots = Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2;
+    return '<circle cx="' + (60 + Math.cos(a) * 30.5).toFixed(1) + '" cy="' + (60 + Math.sin(a) * 30.5).toFixed(1) + '" r="1.1" fill="#4a0c0c" opacity=".7"/>';
+  }).join("");
+  const svg =
+    '<svg viewBox="0 0 120 120" aria-hidden="true"><defs>' +
+    '<radialGradient id="wax" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#c8322b"/><stop offset=".55" stop-color="#951d1d"/><stop offset="1" stop-color="#5a0d0f"/></radialGradient>' +
+    '<radialGradient id="pool" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#7a1515"/><stop offset="1" stop-color="#a9251f"/></radialGradient>' +
+    '</defs>' +
+    '<path d="' + d + '" fill="url(#wax)"/>' +
+    '<circle cx="60" cy="60" r="35" fill="url(#pool)"/>' +
+    '<circle cx="60" cy="61" r="35" fill="none" stroke="#e05a4c" stroke-opacity=".35" stroke-width="1.5"/>' +
+    '<circle cx="60" cy="60" r="35" fill="none" stroke="#3d0809" stroke-opacity=".55" stroke-width="1.5"/>' +
+    dots +
+    '<text x="60" y="73" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-style="italic" font-size="38" fill="#e46a5a" opacity=".45">D</text>' +
+    '<text x="60" y="72" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-style="italic" font-size="38" fill="#4a0b0c" opacity=".85">D</text>' +
+    '<ellipse cx="44" cy="38" rx="14" ry="6" fill="#fff" opacity=".12" transform="rotate(-30 44 38)"/>' +
+    '</svg>';
+  document.querySelectorAll("#seal .half").forEach((h) => (h.innerHTML = svg));
+})();
+
+let current = 0;
+const show = (id) => {
+  ["step-letter", "step-quest", "step-link", "step-ticket"].forEach((s) => ($(s).hidden = s !== id));
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+};
+const replay = (el) => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; };
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+$("seal").addEventListener("click", () => {
+  $("seal").classList.add("open");
+  setTimeout(() => { show("step-quest"); render(0); }, reduceMotion ? 0 : 800);
+});
+
+function render(i) {
+  current = i;
+  const q = QUESTIONS[i];
+  replay($("step-quest"));
+  $("q-num").textContent = "Question " + (i + 1) + " sur " + QUESTIONS.length;
+  $("q-text").textContent = q.q;
+  $("feedback").textContent = ""; $("feedback").className = "feedback";
+  $("next-wrap").hidden = true;
+  const box = $("choices"); box.innerHTML = "";
+  shuffle(q.choices).forEach((c) => {
+    const b = document.createElement("button");
+    b.className = "choice"; b.textContent = c.t;
+    b.addEventListener("click", () => answer(b, c));
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, c) {
+  const q = QUESTIONS[current];
+  if (c.ok) {
+    btn.classList.add("right");
+    [...$("choices").children].forEach((b) => (b.disabled = true));
+    $("feedback").innerHTML = q.ok; $("feedback").className = "feedback good";
+    $("progress").children[current].classList.add("done");
+    $("next").textContent = current < QUESTIONS.length - 1 ? "Question suivante" : "Continuer";
+    $("next-wrap").hidden = false;
+    $("next").focus({ preventScroll: true });
+  } else {
+    btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
+    $("feedback").textContent = c.r; $("feedback").className = "feedback";
+  }
+}
+
+$("next").addEventListener("click", () => {
+  if (current < QUESTIONS.length - 1) render(current + 1);
+  else show("step-link");
+});
+$("to-ticket").addEventListener("click", () => show("step-ticket"));
+
+$("flip").addEventListener("click", () => {
+  if ($("flip").classList.contains("turned")) return;
+  $("flip").classList.add("turned");
+  setTimeout(() => { $("after").hidden = false; celebrate(); startCountdown(); }, reduceMotion ? 0 : 700);
+});
+$("accept").addEventListener("click", () => { $("accepted").hidden = false; burst(innerWidth / 2, innerHeight / 3); });
+$("again").addEventListener("click", celebrate);
+
+$("restart").addEventListener("click", () => {
+  $("seal").classList.remove("open");
+  [...$("progress").children].forEach((i) => i.classList.remove("done"));
+  $("flip").classList.remove("turned");
+  $("after").hidden = true;
+  $("accepted").hidden = true;
+  show("step-letter");
+  replay($("step-letter"));
+});
+
+let countdownStarted = false;
+function startCountdown() {
+  if (countdownStarted) return;
+  countdownStarted = true;
+  const tick = () => {
+    const ms = Math.max(0, TRIP - Date.now());
+    $("cd-d").textContent = Math.floor(ms / 864e5);
+    $("cd-h").textContent = Math.floor(ms / 36e5) % 24;
+    $("cd-m").textContent = Math.floor(ms / 6e4) % 60;
+  };
+  tick(); setInterval(tick, 30000);
+}
+
+/* ciel étoilé */
+const sc = $("stars"), sx = sc.getContext("2d");
+let stars = [];
+function sizeStars() {
+  const dpr = devicePixelRatio || 1;
+  sc.width = innerWidth * dpr; sc.height = innerHeight * dpr; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  stars = Array.from({ length: Math.round(innerWidth * innerHeight / 7000) }, () => ({
+    x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.1 + .2, p: Math.random() * 6.3,
+  }));
+}
+function drawStars(t) {
+  sx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const s of stars) {
+    const a = reduceMotion ? .45 : .25 + .25 * Math.sin(t / 1100 + s.p);
+    sx.fillStyle = "rgba(236,230,218," + a + ")";
+    sx.beginPath(); sx.arc(s.x, s.y, s.r, 0, 7); sx.fill();
+  }
+  if (!reduceMotion) requestAnimationFrame(drawStars);
+}
+sizeStars(); requestAnimationFrame(drawStars);
+addEventListener("resize", () => { sizeStars(); sizeFw(); if (reduceMotion) drawStars(0); });
+
+/* feux d'artifice */
+const fc = $("fireworks"), fx = fc.getContext("2d");
+function sizeFw() { const dpr = devicePixelRatio || 1; fc.width = innerWidth * dpr; fc.height = innerHeight * dpr; fx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+sizeFw();
+const COLORS = ["#c8a45c", "#f1d48c", "#ece6da", "#e07a6a", "#9fb7e8"];
+let parts = [], running = false;
+function burst(x, y) {
+  const col = COLORS[Math.floor(Math.random() * COLORS.length)];
+  for (let i = 0; i < 70; i++) {
+    const a = (i / 70) * Math.PI * 2, sp = 2 + Math.random() * 3.5;
+    parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col });
+  }
+  if (!running) { running = true; requestAnimationFrame(stepFw); }
+}
+function stepFw() {
+  fx.clearRect(0, 0, innerWidth, innerHeight);
+  parts = parts.filter((p) => p.life > 0);
+  for (const p of parts) {
+    p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.vy *= .985; p.life -= .012;
+    fx.globalAlpha = Math.max(0, p.life); fx.fillStyle = p.col;
+    fx.beginPath(); fx.arc(p.x, p.y, 2, 0, 7); fx.fill();
+  }
+  fx.globalAlpha = 1;
+  if (parts.length) requestAnimationFrame(stepFw); else running = false;
+}
+function celebrate() {
+  if (reduceMotion) return;
+  let k = 0;
+  const id = setInterval(() => {
+    burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.1 + Math.random() * .4));
+    if (++k >= 12) clearInterval(id);
+  }, 380);
+}
+</script>
+</body>
+</html>
